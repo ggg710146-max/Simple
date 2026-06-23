@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>SHM — Simple Harmonic Motion</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080a10;--bg2:#0e1118;--bg3:#141824;--bg4:#1c2235;--bg5:#232b40;
+  --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.11);--border3:rgba(255,255,255,0.18);
+  --text:#dde3f0;--muted:#5a6380;--dim:#3a4060;
+  --blue:#5b8df5;--violet:#8b5cf6;--cyan:#06b6d4;--gold:#f59e0b;--green:#10b981;--rose:#f43f5e;--orange:#f97316;
+  --mono:'JetBrains Mono',monospace;--sans:'Space Grotesk',sans-serif;
+  --hdr:52px;
+}
+html,body{width:100%;height:100%;overflow:hidden;font-family:var(--sans);background:var(--bg);color:var(--text)}
+
+/* ══ HEADER ══ */
+.hdr{height:var(--hdr);display:flex;align-items:center;justify-content:space-between;padding:0 16px;
+  border-bottom:1px solid var(--border);background:var(--bg2);flex-shrink:0;z-index:30;position:relative}
+.hdr-left{display:flex;align-items:center;gap:10px}
+.hdr-logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--blue),var(--violet));
+  display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.hdr-title{font-size:13px;font-weight:600;letter-spacing:.02em}
+.hdr-sub{font-size:10px;color:var(--muted)}
+.hdr-right{display:flex;align-items:center;gap:6px}
+.pill{font-size:10px;font-family:var(--mono);padding:3px 8px;border-radius:20px;font-weight:500;white-space:nowrap}
+.pill-fps{background:rgba(16,185,129,0.12);color:var(--green);border:1px solid rgba(16,185,129,0.25)}
+.pill-mode{background:rgba(91,141,245,0.12);color:var(--blue);border:1px solid rgba(91,141,245,0.25)}
+.mob-btn{display:none;width:36px;height:36px;border-radius:9px;border:1px solid var(--border2);
+  background:var(--bg3);color:var(--text);font-size:17px;cursor:pointer;
+  align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+
+/* ══ DESKTOP LAYOUT ══ */
+.app{display:grid;grid-template-columns:280px 1fr 270px;height:calc(100vh - var(--hdr))}
+.panel{overflow-y:auto;background:var(--bg2);display:flex;flex-direction:column}
+.panel::-webkit-scrollbar{width:3px}
+.panel::-webkit-scrollbar-thumb{background:var(--bg5);border-radius:2px}
+.panel-left{border-right:1px solid var(--border)}
+.panel-right{border-left:1px solid var(--border)}
+.pblock{padding:14px 16px;border-bottom:1px solid var(--border);flex-shrink:0}
+.pblock:last-child{border-bottom:none}
+.plabel{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:10px}
+
+/* ══ MODES ══ */
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.mode-btn{padding:9px 6px;border-radius:9px;border:1px solid var(--border2);background:var(--bg3);
+  color:var(--muted);font-size:11px;font-weight:500;cursor:pointer;transition:all .15s;text-align:center;
+  font-family:var(--sans);-webkit-tap-highlight-color:transparent}
+.mode-btn.on{background:var(--bg4);border-color:var(--blue);color:var(--blue)}
+.mode-icon{font-size:16px;display:block;margin-bottom:3px}
+.mode-name{display:block;font-size:10px}
+
+/* ══ MATERIALS ══ */
+.mat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.mat-btn{aspect-ratio:1;border-radius:10px;border:1px solid var(--border);background:var(--bg3);
+  cursor:pointer;transition:all .15s;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:3px;padding:4px;font-family:var(--sans);-webkit-tap-highlight-color:transparent}
+.mat-btn.on{border-color:var(--blue);background:rgba(91,141,245,0.1)}
+.mat-emoji{font-size:18px;line-height:1}
+.mat-label{font-size:9px;color:var(--muted);font-weight:500;text-align:center;line-height:1.2}
+.mat-btn.on .mat-label{color:var(--blue)}
+
+/* ══ SLIDERS ══ */
+.sliders{display:flex;flex-direction:column;gap:13px}
+.sl-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+.sl-name{font-size:11px;color:var(--text)}
+.sl-val{font-size:11px;font-family:var(--mono);color:var(--blue);background:rgba(91,141,245,0.1);padding:2px 7px;border-radius:4px}
+input[type=range]{width:100%;accent-color:var(--blue);cursor:pointer;touch-action:none}
+
+/* ══ BUTTONS ══ */
+.btn-row{display:flex;gap:6px}
+.btn{flex:1;padding:9px 6px;border-radius:8px;border:1px solid var(--border2);background:var(--bg3);
+  color:var(--text);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;
+  display:flex;align-items:center;justify-content:center;gap:4px;font-family:var(--sans);
+  -webkit-tap-highlight-color:transparent;min-height:40px}
+.btn.on{background:rgba(91,141,245,0.12);border-color:var(--blue);color:var(--blue)}
+
+/* ══ CENTER ══ */
+.center{position:relative;overflow:hidden}
+#sim{width:100%;height:100%;display:block;touch-action:none}
+.overlay-tags{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);
+  display:flex;gap:6px;pointer-events:none;white-space:nowrap}
+.ctag{font-size:10px;font-family:var(--mono);padding:4px 10px;
+  background:rgba(8,10,16,0.82);border:1px solid var(--border2);
+  border-radius:20px;color:var(--muted);backdrop-filter:blur(6px)}
+.ctag b{color:var(--text);font-weight:500}
+
+/* ══ RIGHT PANEL ══ */
+.metric-hero{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:13px 15px;margin-bottom:6px}
+.mh-val{font-size:28px;font-weight:700;font-family:var(--mono);line-height:1}
+.mh-unit{font-size:12px;color:var(--muted);margin-left:3px}
+.mh-label{font-size:10px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.05em}
+.m2{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:6px}
+.metric-sm{background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:9px 11px}
+.ms-val{font-size:14px;font-weight:600;font-family:var(--mono)}
+.ms-lbl{font-size:9px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:.06em}
+.energy-bar-wrap{background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:10px 12px}
+.eb-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:7px;font-weight:600}
+.eb-row{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.eb-name{font-size:10px;color:var(--muted);width:22px;flex-shrink:0}
+.eb-track{flex:1;height:5px;background:var(--bg5);border-radius:3px;overflow:hidden}
+.eb-fill{height:100%;border-radius:3px;transition:width .05s}
+.eb-num{font-size:10px;font-family:var(--mono);color:var(--muted);width:44px;text-align:right;flex-shrink:0}
+
+/* ══ FORMULA ══ */
+.formula{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.f-main{font-family:var(--mono);font-size:14px;font-weight:600;color:var(--gold);margin-bottom:8px}
+.f-line{font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:3px;line-height:1.6}
+.f-line em{color:var(--text);font-style:normal}
+.f-divider{height:1px;background:var(--border);margin:8px 0}
+.f-note{font-size:10px;color:var(--muted);line-height:1.6}
+.f-warn{color:var(--orange)}
+
+/* ══ GRAPH ══ */
+.graph-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+#graphCanvas{display:block;width:100%;border-radius:5px}
+.g-legend{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap}
+.g-dot{display:flex;align-items:center;gap:4px;font-size:9px;color:var(--muted)}
+.g-line{width:14px;height:2px;border-radius:1px}
+
+/* ══ MAT INFO ══ */
+.mat-info{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:11px 13px}
+.mi-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.mi-emoji{font-size:20px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;
+  background:var(--bg4);border-radius:8px;flex-shrink:0}
+.mi-name{font-size:12px;font-weight:600}
+.mi-desc{font-size:10px;color:var(--muted);line-height:1.5}
+
+/* ══ PRESETS ══ */
+.preset-row{display:flex;flex-wrap:wrap;gap:5px}
+.preset{padding:5px 11px;border-radius:20px;border:1px solid var(--border2);background:var(--bg3);
+  font-size:11px;color:var(--muted);cursor:pointer;transition:all .12s;font-family:var(--sans);
+  -webkit-tap-highlight-color:transparent}
+.preset:hover{border-color:var(--cyan);color:var(--cyan);background:rgba(6,182,212,0.08)}
+
+/* ══════════════════════════════
+   MOBILE  ≤768px
+══════════════════════════════ */
+@media (max-width:768px){
+  :root{--hdr:48px}
+  .hdr-sub{display:none}
+  .mob-btn{display:flex}
+  .panel-left,.panel-right{display:none}
+  .app{grid-template-columns:1fr}
+  .center{height:calc(100vh - var(--hdr));grid-column:1}
+  /* bottom overlay tags off, use top mini bar */
+  .overlay-tags{bottom:80px;font-size:9px}
+  .ctag{padding:3px 8px}
+
+  /* ── BOTTOM SHEET ── */
+  .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:40;
+    opacity:0;pointer-events:none;transition:opacity .25s}
+  .sheet-bg.open{opacity:1;pointer-events:all}
+
+  .sheet{position:fixed;bottom:0;left:0;right:0;z-index:50;
+    background:var(--bg2);border-top:1px solid var(--border2);
+    border-radius:18px 18px 0 0;
+    transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1);
+    max-height:84vh;display:flex;flex-direction:column;
+    padding-bottom:env(safe-area-inset-bottom)}
+  .sheet.open{transform:translateY(0)}
+
+  .sheet-handle{width:36px;height:4px;background:var(--bg5);border-radius:2px;
+    margin:10px auto 2px;flex-shrink:0;cursor:grab}
+
+  /* Tab bar */
+  .stabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0}
+  .stab{flex:1;padding:10px 4px;font-size:11px;font-weight:600;color:var(--muted);
+    border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;
+    transition:all .15s;font-family:var(--sans);-webkit-tap-highlight-color:transparent}
+  .stab.on{color:var(--blue);border-bottom-color:var(--blue)}
+
+  /* Tab panels */
+  .sheet-body{overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}
+  .sheet-body::-webkit-scrollbar{display:none}
+  .spanel{display:none;padding:14px 14px 28px}
+  .spanel.on{display:block}
+
+  /* Mobile metric bar on canvas */
+  .mob-metric-bar{
+    position:absolute;top:10px;left:50%;transform:translateX(-50%);
+    display:flex;gap:5px;z-index:5;pointer-events:none}
+  .mmtag{font-size:10px;font-family:var(--mono);padding:4px 9px;
+    background:rgba(8,10,16,0.85);border:1px solid var(--border2);
+    border-radius:20px;color:var(--muted);backdrop-filter:blur(6px);white-space:nowrap}
+  .mmtag b{color:var(--text)}
+
+  /* compact adjustments */
+  .mat-grid{grid-template-columns:repeat(4,1fr);gap:6px}
+  .mat-btn{padding:6px 4px}
+  .mat-emoji{font-size:20px}
+  .modes{gap:6px}
+  .mode-btn{padding:10px 6px}
+  .mode-icon{font-size:18px}
+  input[type=range]{height:20px}
+  .preset-row{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+  .preset-row::-webkit-scrollbar{display:none}
+  .preset{flex-shrink:0}
+}
+
+@media (min-width:769px){
+  .sheet,.sheet-bg,.mob-metric-bar{display:none!important}
+  .hdr-sub{display:block}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-left">
+    <div class="hdr-logo">🔬</div>
+    <div>
+      <div class="hdr-title">Simple Harmonic Motion</div>
+      <div class="hdr-sub">ระบบการแกว่งอย่างง่าย</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <span class="pill pill-mode" id="modeLabel">Pendulum</span>
+    <span class="pill pill-fps" id="fpsBadge">⬤ — fps</span>
+    <button class="mob-btn" onclick="openSheet()" aria-label="เปิดเมนู">⚙️</button>
+  </div>
+</header>
+
+<div class="app">
+
+<!-- LEFT PANEL (desktop) -->
+<aside class="panel panel-left" id="deskLeft">
+  <div class="pblock">
+    <div class="plabel">โหมดการแกว่ง</div>
+    <div class="modes" id="modesD">
+      <button class="mode-btn on" onclick="setMode('pendulum',this)"><span class="mode-icon">🕰️</span><span class="mode-name">ลูกตุ้มเดี่ยว</span></button>
+      <button class="mode-btn" onclick="setMode('spring',this)"><span class="mode-icon">🌀</span><span class="mode-name">สปริง-มวล</span></button>
+      <button class="mode-btn" onclick="setMode('double',this)"><span class="mode-icon">⛓️</span><span class="mode-name">ลูกตุ้มคู่</span></button>
+      <button class="mode-btn" onclick="setMode('conical',this)"><span class="mode-icon">🌪️</span><span class="mode-name">ลูกตุ้มกรวย</span></button>
+    </div>
+  </div>
+  <div class="pblock">
+    <div class="plabel">วัสดุเส้น / String</div>
+    <div class="mat-grid" id="strGridD">
+      <button class="mat-btn on" onclick="setSt('steel',this,'D')"><span class="mat-emoji">🔩</span><span class="mat-label">Steel</span></button>
+      <button class="mat-btn" onclick="setSt('nylon',this,'D')"><span class="mat-emoji">🧵</span><span class="mat-label">Nylon</span></button>
+      <button class="mat-btn" onclick="setSt('rope',this,'D')"><span class="mat-emoji">🪢</span><span class="mat-label">Rope</span></button>
+      <button class="mat-btn" onclick="setSt('carbon',this,'D')"><span class="mat-emoji">🖤</span><span class="mat-label">Carbon</span></button>
+      <button class="mat-btn" onclick="setSt('rubber',this,'D')"><span class="mat-emoji">🟡</span><span class="mat-label">Rubber</span></button>
+      <button class="mat-btn" onclick="setSt('chain',this,'D')"><span class="mat-emoji">⛓️</span><span class="mat-label">Chain</span></button>
+      <button class="mat-btn" onclick="setSt('silk',this,'D')"><span class="mat-emoji">🌸</span><span class="mat-label">Silk</span></button>
+      <button class="mat-btn" onclick="setSt('laser',this,'D')"><span class="mat-emoji">🔴</span><span class="mat-label">Laser</span></button>
+    </div>
+  </div>
+  <div class="pblock">
+    <div class="plabel">วัสดุลูกตุ้ม / Bob</div>
+    <div class="mat-grid" id="bobGridD">
+      <button class="mat-btn on" onclick="setBob('iron',this,'D')"><span class="mat-emoji">⚙️</span><span class="mat-label">Iron</span></button>
+      <button class="mat-btn" onclick="setBob('gold',this,'D')"><span class="mat-emoji">🥇</span><span class="mat-label">Gold</span></button>
+      <button class="mat-btn" onclick="setBob('crystal',this,'D')"><span class="mat-emoji">💎</span><span class="mat-label">Crystal</span></button>
+      <button class="mat-btn" onclick="setBob('wood',this,'D')"><span class="mat-emoji">🪵</span><span class="mat-label">Wood</span></button>
+      <button class="mat-btn" onclick="setBob('plasma',this,'D')"><span class="mat-emoji">🔮</span><span class="mat-label">Plasma</span></button>
+      <button class="mat-btn" onclick="setBob('lead',this,'D')"><span class="mat-emoji">⬛</span><span class="mat-label">Lead</span></button>
+      <button class="mat-btn" onclick="setBob('rubber2',this,'D')"><span class="mat-emoji">🟠</span><span class="mat-label">Rubber</span></button>
+      <button class="mat-btn" onclick="setBob('bubble',this,'D')"><span class="mat-emoji">🫧</span><span class="mat-label">Bubble</span></button>
+    </div>
+  </div>
+  <div class="pblock">
+    <div class="plabel">ตัวแปร</div>
+    <div class="sliders">
+      <div><div class="sl-top"><span class="sl-name" id="lblLD">ความยาว L</span><span class="sl-val"><span id="vLD">1.00</span> m</span></div><input type="range" id="slLD" min="0.2" max="3.5" step="0.05" value="1.0" oninput="onP('D')"></div>
+      <div><div class="sl-top"><span class="sl-name" id="lblAD">แอมพลิจูด θ₀</span><span class="sl-val"><span id="vAD">25</span>°</span></div><input type="range" id="slAD" min="3" max="75" step="1" value="25" oninput="onP('D')"></div>
+      <div><div class="sl-top"><span class="sl-name">ความหน่วง β</span><span class="sl-val"><span id="vDD">0.00</span></span></div><input type="range" id="slDD" min="0" max="0.8" step="0.01" value="0" oninput="onP('D')"></div>
+      <div><div class="sl-top"><span class="sl-name">แรงโน้มถ่วง g</span><span class="sl-val"><span id="vGD">9.81</span> m/s²</span></div><input type="range" id="slGD" min="0.5" max="25" step="0.1" value="9.81" oninput="onP('D')"></div>
+    </div>
+  </div>
+  <div class="pblock">
+    <div class="plabel">Presets</div>
+    <div class="preset-row">
+      <button class="preset" onclick="applyPreset('moon')">🌕 Moon</button>
+      <button class="preset" onclick="applyPreset('jupiter')">🪐 Jupiter</button>
+      <button class="preset" onclick="applyPreset('long')">📏 Long</button>
+      <button class="preset" onclick="applyPreset('fast')">⚡ Fast</button>
+      <button class="preset" onclick="applyPreset('chaos')">🌀 Chaos</button>
+    </div>
+  </div>
+  <div class="pblock">
+    <div class="btn-row" style="margin-bottom:6px">
+      <button class="btn" id="pauseBtnD" onclick="togglePause()">⏸ หยุด</button>
+      <button class="btn" onclick="resetSim()" style="border-color:rgba(244,63,94,.3)">↺ รีเซ็ต</button>
+    </div>
+    <button class="btn" id="traceBtnD" onclick="toggleTrace()" style="width:100%">◌ ซ่อนร่องรอย</button>
+  </div>
+</aside>
+
+<!-- CENTER -->
+<main class="center">
+  <canvas id="sim"></canvas>
+  <!-- mobile metric bar top -->
+  <div class="mob-metric-bar">
+    <div class="mmtag">T=<b id="mmT">—</b>s</div>
+    <div class="mmtag">f=<b id="mmF">—</b>Hz</div>
+  </div>
+  <!-- desktop overlay tags -->
+  <div class="overlay-tags">
+    <div class="ctag">T = <b id="tagT">—</b> s</div>
+    <div class="ctag">f = <b id="tagF">—</b> Hz</div>
+    <div class="ctag">ω = <b id="tagW">—</b> rad/s</div>
+  </div>
+</main>
+
+<!-- RIGHT PANEL (desktop) -->
+<aside class="panel panel-right">
+  <div class="pblock">
+    <div class="plabel">คาบ &amp; ความถี่</div>
+    <div class="metric-hero"><div><span class="mh-val" id="mT" style="color:var(--blue)">—</span><span class="mh-unit">s</span></div><div class="mh-label">คาบ T — Period</div></div>
+    <div class="metric-hero" style="margin-bottom:0"><div><span class="mh-val" id="mF" style="color:var(--violet)">—</span><span class="mh-unit">Hz</span></div><div class="mh-label">ความถี่ f — Frequency</div></div>
+  </div>
+  <div class="pblock">
+    <div class="plabel">สถานะ</div>
+    <div class="m2">
+      <div class="metric-sm"><div class="ms-val" id="mW" style="color:var(--cyan)">—</div><div class="ms-lbl">ω rad/s</div></div>
+      <div class="metric-sm"><div class="ms-val" id="mTh">—</div><div class="ms-lbl">θ องศา</div></div>
+      <div class="metric-sm"><div class="ms-val" id="mKE" style="color:var(--rose)">—</div><div class="ms-lbl">KE Joule</div></div>
+      <div class="metric-sm"><div class="ms-val" id="mPE" style="color:var(--green)">—</div><div class="ms-lbl">PE Joule</div></div>
+    </div>
+    <div class="energy-bar-wrap">
+      <div class="eb-label">สัดส่วนพลังงาน</div>
+      <div class="eb-row"><span class="eb-name">KE</span><div class="eb-track"><div class="eb-fill" id="barKE" style="background:var(--rose);width:50%"></div></div><span class="eb-num" id="numKE">—</span></div>
+      <div class="eb-row"><span class="eb-name">PE</span><div class="eb-track"><div class="eb-fill" id="barPE" style="background:var(--green);width:50%"></div></div><span class="eb-num" id="numPE">—</span></div>
+    </div>
+  </div>
+  <div class="pblock">
+    <div class="plabel">กราฟ θ(t)</div>
+    <div class="graph-card"><canvas id="graphCanvas" height="100"></canvas><div class="g-legend"><div class="g-dot"><div class="g-line" style="background:var(--blue)"></div>θ(t)</div><div class="g-dot"><div class="g-line" style="background:var(--rose)"></div>KE</div><div class="g-dot"><div class="g-line" style="background:var(--green)"></div>PE</div></div></div>
+  </div>
+  <div class="pblock"><div class="plabel">สูตรฟิสิกส์</div><div class="formula" id="formulaBox"></div></div>
+  <div class="pblock"><div class="plabel">วัสดุที่เลือก</div><div class="mat-info" id="matInfoBox"></div></div>
+</aside>
+
+</div><!-- .app -->
+
+<!-- ══════════ MOBILE SHEET ══════════ -->
+<div class="sheet-bg" id="sheetBg" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-handle" id="sheetHandle"></div>
+  <div class="stabs">
+    <button class="stab on" onclick="switchTab('mode',this)">โหมด</button>
+    <button class="stab" onclick="switchTab('mat',this)">วัสดุ</button>
+    <button class="stab" onclick="switchTab('params',this)">ตัวแปร</button>
+    <button class="stab" onclick="switchTab('info',this)">ข้อมูล</button>
+  </div>
+  <div class="sheet-body">
+
+    <!-- TAB: MODE -->
+    <div class="spanel on" id="tab-mode">
+      <div style="margin-bottom:12px">
+        <div class="plabel" style="margin-bottom:8px">โหมดการแกว่ง</div>
+        <div class="modes" id="modesM">
+          <button class="mode-btn on" onclick="setMode('pendulum',this)"><span class="mode-icon">🕰️</span><span class="mode-name">ลูกตุ้มเดี่ยว</span></button>
+          <button class="mode-btn" onclick="setMode('spring',this)"><span class="mode-icon">🌀</span><span class="mode-name">สปริง-มวล</span></button>
+          <button class="mode-btn" onclick="setMode('double',this)"><span class="mode-icon">⛓️</span><span class="mode-name">ลูกตุ้มคู่</span></button>
+          <button class="mode-btn" onclick="setMode('conical',this)"><span class="mode-icon">🌪️</span><span class="mode-name">ลูกตุ้มกรวย</span></button>
+        </div>
+      </div>
+      <div style="margin-bottom:12px">
+        <div class="plabel" style="margin-bottom:8px">Presets</div>
+        <div class="preset-row">
+          <button class="preset" onclick="applyPreset('moon')">🌕 Moon</button>
+          <button class="preset" onclick="applyPreset('jupiter')">🪐 Jupiter</button>
+          <button class="preset" onclick="applyPreset('long')">📏 Long</button>
+          <button class="preset" onclick="applyPreset('fast')">⚡ Fast</button>
+          <button class="preset" onclick="applyPreset('chaos')">🌀 Chaos</button>
+        </div>
+      </div>
+      <div class="btn-row" style="margin-bottom:6px">
+        <button class="btn" id="pauseBtnM" onclick="togglePause()">⏸ หยุด</button>
+        <button class="btn" onclick="resetSim()" style="border-color:rgba(244,63,94,.3)">↺ รีเซ็ต</button>
+      </div>
+      <button class="btn" id="traceBtnM" onclick="toggleTrace()" style="width:100%">◌ ซ่อนร่องรอย</button>
+    </div>
+
+    <!-- TAB: MATERIAL -->
+    <div class="spanel" id="tab-mat">
+      <div style="margin-bottom:14px">
+        <div class="plabel" style="margin-bottom:8px">วัสดุเส้น / String</div>
+        <div class="mat-grid" id="strGridM">
+          <button class="mat-btn on" onclick="setSt('steel',this,'M')"><span class="mat-emoji">🔩</span><span class="mat-label">Steel</span></button>
+          <button class="mat-btn" onclick="setSt('nylon',this,'M')"><span class="mat-emoji">🧵</span><span class="mat-label">Nylon</span></button>
+          <button class="mat-btn" onclick="setSt('rope',this,'M')"><span class="mat-emoji">🪢</span><span class="mat-label">Rope</span></button>
+          <button class="mat-btn" onclick="setSt('carbon',this,'M')"><span class="mat-emoji">🖤</span><span class="mat-label">Carbon</span></button>
+          <button class="mat-btn" onclick="setSt('rubber',this,'M')"><span class="mat-emoji">🟡</span><span class="mat-label">Rubber</span></button>
+          <button class="mat-btn" onclick="setSt('chain',this,'M')"><span class="mat-emoji">⛓️</span><span class="mat-label">Chain</span></button>
+          <button class="mat-btn" onclick="setSt('silk',this,'M')"><span class="mat-emoji">🌸</span><span class="mat-label">Silk</span></button>
+          <button class="mat-btn" onclick="setSt('laser',this,'M')"><span class="mat-emoji">🔴</span><span class="mat-label">Laser</span></button>
+        </div>
+      </div>
+      <div>
+        <div class="plabel" style="margin-bottom:8px">วัสดุลูกตุ้ม / Bob</div>
+        <div class="mat-grid" id="bobGridM">
+          <button class="mat-btn on" onclick="setBob('iron',this,'M')"><span class="mat-emoji">⚙️</span><span class="mat-label">Iron</span></button>
+          <button class="mat-btn" onclick="setBob('gold',this,'M')"><span class="mat-emoji">🥇</span><span class="mat-label">Gold</span></button>
+          <button class="mat-btn" onclick="setBob('crystal',this,'M')"><span class="mat-emoji">💎</span><span class="mat-label">Crystal</span></button>
+          <button class="mat-btn" onclick="setBob('wood',this,'M')"><span class="mat-emoji">🪵</span><span class="mat-label">Wood</span></button>
+          <button class="mat-btn" onclick="setBob('plasma',this,'M')"><span class="mat-emoji">🔮</span><span class="mat-label">Plasma</span></button>
+          <button class="mat-btn" onclick="setBob('lead',this,'M')"><span class="mat-emoji">⬛</span><span class="mat-label">Lead</span></button>
+          <button class="mat-btn" onclick="setBob('rubber2',this,'M')"><span class="mat-emoji">🟠</span><span class="mat-label">Rubber</span></button>
+          <button class="mat-btn" onclick="setBob('bubble',this,'M')"><span class="mat-emoji">🫧</span><span class="mat-label">Bubble</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: PARAMS -->
+    <div class="spanel" id="tab-params">
+      <div class="sliders">
+        <div><div class="sl-top"><span class="sl-name" id="lblLM">ความยาว L</span><span class="sl-val"><span id="vLM">1.00</span> m</span></div><input type="range" id="slLM" min="0.2" max="3.5" step="0.05" value="1.0" oninput="onP('M')"></div>
+        <div><div class="sl-top"><span class="sl-name" id="lblAM">แอมพลิจูด θ₀</span><span class="sl-val"><span id="vAM">25</span>°</span></div><input type="range" id="slAM" min="3" max="75" step="1" value="25" oninput="onP('M')"></div>
+        <div><div class="sl-top"><span class="sl-name">ความหน่วง β</span><span class="sl-val"><span id="vDM">0.00</span></span></div><input type="range" id="slDM" min="0" max="0.8" step="0.01" value="0" oninput="onP('M')"></div>
+        <div><div class="sl-top"><span class="sl-name">แรงโน้มถ่วง g</span><span class="sl-val"><span id="vGM">9.81</span> m/s²</span></div><input type="range" id="slGM" min="0.5" max="25" step="0.1" value="9.81" oninput="onP('M')"></div>
+      </div>
+    </div>
+
+    <!-- TAB: INFO -->
+    <div class="spanel" id="tab-info">
+      <div style="margin-bottom:12px"><div class="plabel" style="margin-bottom:8px">สูตรฟิสิกส์</div><div class="formula" id="formulaBoxM"></div></div>
+      <div style="margin-bottom:12px"><div class="plabel" style="margin-bottom:8px">วัสดุที่เลือก</div><div class="mat-info" id="matInfoBoxM"></div></div>
+      <div>
+        <div class="plabel" style="margin-bottom:8px">กราฟ θ(t)</div>
+        <div class="graph-card"><canvas id="graphCanvasM" height="90"></canvas><div class="g-legend"><div class="g-dot"><div class="g-line" style="background:var(--blue)"></div>θ(t)</div><div class="g-dot"><div class="g-line" style="background:var(--rose)"></div>KE</div><div class="g-dot"><div class="g-line" style="background:var(--green)"></div>PE</div></div></div>
+      </div>
+    </div>
+
+  </div><!-- sheet-body -->
+</div><!-- sheet -->
+
+<script>
+/* ═══════ DATA ═══════ */
+const STR={
+  steel: {name:'Steel Wire',emoji:'🔩',color:'#94a3b8',w:2,dash:[],damp:0.000,desc:'ลวดเหล็กกล้า ไม่ยืด E=200 GPa',render:'straight'},
+  nylon: {name:'Nylon Thread',emoji:'🧵',color:'#fcd34d',w:1.5,dash:[],damp:0.015,desc:'เส้นไนลอน ยืดหยุ่น เหนียว',render:'straight'},
+  rope:  {name:'Hemp Rope',emoji:'🪢',color:'#b45309',w:4,dash:[],damp:0.035,desc:'เชือกป่าน หนา แรงเสียดทานสูง',render:'rope'},
+  carbon:{name:'Carbon Fiber',emoji:'🖤',color:'#374151',w:2,dash:[],damp:0.004,desc:'คาร์บอนไฟเบอร์ น้ำหนักเบา E=230 GPa',render:'straight'},
+  rubber:{name:'Rubber Band',emoji:'🟡',color:'#fbbf24',w:4.5,dash:[],damp:0.07,desc:'ยางยืด damping สูง',render:'wavy'},
+  chain: {name:'Iron Chain',emoji:'⛓️',color:'#6b7280',w:0,dash:[4,3],damp:0.008,desc:'โซ่เหล็ก ข้อต่อหลายชิ้น',render:'chain'},
+  silk:  {name:'Silk Thread',emoji:'🌸',color:'#f9a8d4',w:1,dash:[],damp:0.005,desc:'ใยไหม บางมาก นุ่ม',render:'straight'},
+  laser: {name:'Laser Beam',emoji:'🔴',color:'#ef4444',w:1.5,dash:[],damp:0.000,desc:'แสงเลเซอร์ เส้นตรงสมบูรณ์',render:'laser'},
+};
+const BOB={
+  iron:   {name:'Iron Ball',emoji:'⚙️',mass:1.0,r:14,render:'metal',c1:'#64748b',c2:'#94a3b8',c3:'#1e293b',desc:'เหล็กหล่อ ρ=7874 kg/m³'},
+  gold:   {name:'Gold Sphere',emoji:'🥇',mass:3.8,r:13,render:'gold',c1:'#d97706',c2:'#fef08a',c3:'#78350f',desc:'ทองคำ ρ=19300 kg/m³'},
+  crystal:{name:'Crystal Ball',emoji:'💎',mass:0.5,r:16,render:'crystal',c1:'#7dd3fc',c2:'#e0f2fe',c3:'#0369a1',desc:'คริสตัล ρ=2200 kg/m³ โปร่งแสง'},
+  wood:   {name:'Wood Sphere',emoji:'🪵',mass:0.3,r:17,render:'wood',c1:'#92400e',c2:'#d97706',c3:'#451a03',desc:'ไม้ ρ=700 kg/m³'},
+  plasma: {name:'Plasma Orb',emoji:'🔮',mass:0.2,r:15,render:'plasma',c1:'#a855f7',c2:'#e9d5ff',c3:'#581c87',desc:'พลาสมา ρ=200 kg/m³'},
+  lead:   {name:'Lead Weight',emoji:'⬛',mass:5.6,r:12,render:'metal',c1:'#374151',c2:'#6b7280',c3:'#111827',desc:'ตะกั่ว ρ=11340 kg/m³'},
+  rubber2:{name:'Rubber Ball',emoji:'🟠',mass:0.25,r:17,render:'rubber',c1:'#ea580c',c2:'#fed7aa',c3:'#7c2d12',desc:'ลูกยาง ρ=1200 kg/m³'},
+  bubble: {name:'Soap Bubble',emoji:'🫧',mass:0.05,r:18,render:'bubble',c1:'#bae6fd',c2:'#ffffff',c3:'#0284c7',desc:'ฟองสบู่ ρ=50 kg/m³'},
+};
+
+/* ═══════ STATE ═══════ */
+let mode='pendulum',strKey='steel',bobKey='iron';
+let L=1.0,amp=25,damp=0,g=9.81;
+let theta=0,omega=0,theta2=0,omega2=0,x=0,v=0,t=0;
+let paused=false,showTrace=true;
+let trace=[],graphData=[],lastRAF=null;
+let fc=0,ft=0,fps=0;
+const GMAX=350;
+let plasmaPhase=0,bubbleWobble=0;
+
+/* ═══════ CANVAS ═══════ */
+const simEl=document.getElementById('sim');
+const sc=simEl.getContext('2d');
+const gcEl=document.getElementById('graphCanvas');
+const gc=gcEl.getContext('2d');
+const gcMEl=document.getElementById('graphCanvasM');
+const gcM=gcMEl.getContext('2d');
+const PR=Math.min(window.devicePixelRatio||1,2);
+
+function resize(){
+  const pw=simEl.parentElement.clientWidth,ph=simEl.parentElement.clientHeight;
+  simEl.width=pw*PR;simEl.height=ph*PR;simEl.style.width=pw+'px';simEl.style.height=ph+'px';
+  sc.scale(PR,PR);
+  const resizeGC=(el,ctx)=>{
+    const p=el.parentElement;if(!p)return;
+    const w=p.clientWidth-24;
+    el.width=w*PR;el.height=100*PR;el.style.width=w+'px';el.style.height='100px';
+    ctx.scale(PR,PR);
+  };
+  resizeGC(gcEl,gc);resizeGC(gcMEl,gcM);
+}
+window.addEventListener('resize',resize);resize();
+
+/* ═══════ SHEET ═══════ */
+function openSheet(){document.getElementById('sheet').classList.add('open');document.getElementById('sheetBg').classList.add('open');}
+function closeSheet(){document.getElementById('sheet').classList.remove('open');document.getElementById('sheetBg').classList.remove('open');}
+function switchTab(id,btn){
+  document.querySelectorAll('.stab').forEach(b=>b.classList.remove('on'));
+  document.querySelectorAll('.spanel').forEach(p=>p.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('tab-'+id).classList.add('on');
+  if(id==='info')setTimeout(()=>{resizeGC2(gcMEl,gcM);},50);
+}
+function resizeGC2(el,ctx){
+  const p=el.parentElement;if(!p)return;
+  const w=p.clientWidth-24;
+  el.width=w*PR;el.height=90*PR;el.style.width=w+'px';el.style.height='90px';
+  ctx.scale(PR,PR);
+}
+
+// Sheet drag-to-close
+let shDragY=0,shStartY=0;
+const shEl=document.getElementById('sheet');
+document.getElementById('sheetHandle').addEventListener('touchstart',e=>{shStartY=e.touches[0].clientY;},{passive:true});
+document.getElementById('sheetHandle').addEventListener('touchmove',e=>{
+  const dy=e.touches[0].clientY-shStartY;
+  if(dy>0){shEl.style.transform=`translateY(${dy}px)`;shEl.style.transition='none';}
+},{passive:true});
+document.getElementById('sheetHandle').addEventListener('touchend',e=>{
+  shEl.style.transition='';
+  const dy=e.changedTouches[0].clientY-shStartY;
+  if(dy>80)closeSheet();else shEl.style.transform='';
+});
+
+/* ═══════ SYNC CONTROLS ═══════ */
+// Mode buttons sync: when mobile changes, sync desktop and vice-versa
+function setMode(m,btn){
+  mode=m;
+  const labels={pendulum:'Pendulum',spring:'Spring-Mass',double:'Double',conical:'Conical'};
+  document.getElementById('modeLabel').textContent=labels[m];
+  // sync all mode button groups
+  ['modesD','modesM'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(!el)return;
+    el.querySelectorAll('.mode-btn').forEach((b,i)=>{
+      b.classList.toggle('on',['pendulum','spring','double','conical'][i]===m);
+    });
+  });
+  // update sliders label for both panels
+  ['D','M'].forEach(sfx=>{
+    const slL=document.getElementById('slL'+sfx);if(!slL)return;
+    if(m==='spring'){slL.min=1;slL.max=30;slL.step=0.5;slL.value=9.81;document.getElementById('lblL'+sfx).textContent='ค่าสปริง k';document.getElementById('lblA'+sfx).textContent='แอมพลิจูด x₀';}
+    else{slL.min=0.2;slL.max=3.5;slL.step=0.05;slL.value=1.0;document.getElementById('lblL'+sfx).textContent='ความยาว L';document.getElementById('lblA'+sfx).textContent='แอมพลิจูด θ₀';}
+  });
+  syncSliders('D');onP('D');resetSim();updateFormula();updateMatInfo();
+}
+
+function setSt(k,el,src){
+  strKey=k;
+  ['strGridD','strGridM'].forEach(id=>{
+    const grid=document.getElementById(id);if(!grid)return;
+    grid.querySelectorAll('.mat-btn').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  });
+  el.dataset.k=k;
+  // mark the clicked one (fallback)
+  el.closest('.mat-grid').querySelectorAll('.mat-btn').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  updateMatInfo();
+}
+function setBob(k,el,src){
+  bobKey=k;
+  el.closest('.mat-grid').querySelectorAll('.mat-btn').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  updateMatInfo();
+}
+
+/* sync slider values between D and M panels */
+function syncSliders(src){
+  const other=src==='D'?'M':'D';
+  ['L','A','D','G'].forEach(n=>{
+    const from=document.getElementById('sl'+n+src);
+    const to=document.getElementById('sl'+n+other);
+    const vFrom=document.getElementById('v'+n+src);
+    const vTo=document.getElementById('v'+n+other);
+    if(from&&to){to.min=from.min;to.max=from.max;to.step=from.step;to.value=from.value;}
+    if(vFrom&&vTo)vTo.textContent=vFrom.textContent;
+  });
+}
+
+function onP(src){
+  const sfx=src||'D';
+  L=+document.getElementById('slL'+sfx).value;
+  amp=+document.getElementById('slA'+sfx).value;
+  const bd=+document.getElementById('slD'+sfx).value;
+  g=+document.getElementById('slG'+sfx).value;
+  damp=bd+(STR[strKey]?.damp||0);
+  document.getElementById('vL'+sfx).textContent=L.toFixed(2);
+  document.getElementById('vA'+sfx).textContent=amp;
+  document.getElementById('vD'+sfx).textContent=bd.toFixed(2);
+  document.getElementById('vG'+sfx).textContent=g.toFixed(2);
+  syncSliders(sfx);
+  updateFormula();resetSim();
+}
+
+function resetSim(){
+  t=0;trace=[];graphData=[];
+  theta=amp*Math.PI/180;omega=0;
+  theta2=amp*0.8*Math.PI/180;omega2=0;
+  x=(mode==='spring')?(amp/100*(L||1)*0.25):0;v=0;
+}
+function togglePause(){
+  paused=!paused;
+  ['pauseBtnD','pauseBtnM'].forEach(id=>{
+    const b=document.getElementById(id);if(!b)return;
+    b.textContent=paused?'▶ เล่น':'⏸ หยุด';
+    b.classList.toggle('on',paused);
+  });
+  if(!paused)lastRAF=null;
+}
+function toggleTrace(){
+  showTrace=!showTrace;
+  ['traceBtnD','traceBtnM'].forEach(id=>{
+    const b=document.getElementById(id);if(!b)return;
+    b.textContent=showTrace?'◌ ซ่อนร่องรอย':'◌ แสดงร่องรอย';
+  });
+  if(!showTrace)trace=[];
+}
+function applyPreset(p){
+  const pr={moon:{g:1.62,L:1.0,amp:30},jupiter:{g:24.8,L:1.0,amp:20},long:{g:9.81,L:3.2,amp:15},fast:{g:9.81,L:0.25,amp:40},chaos:{g:9.81,L:1.5,amp:70}}[p];
+  if(!pr)return;
+  ['D','M'].forEach(sfx=>{
+    const slG=document.getElementById('slG'+sfx),slL=document.getElementById('slL'+sfx),slA=document.getElementById('slA'+sfx);
+    if(slG)slG.value=pr.g;if(slL)slL.value=pr.L;if(slA)slA.value=pr.amp;
+  });
+  onP('D');
+}
+
+/* ═══════ PHYSICS ═══════ */
+function stepPendulum(dt){const a=-(g/L)*Math.sin(theta)-damp*omega;omega+=a*dt;theta+=omega*dt;}
+function stepDouble(dt){const a1=-(g/L)*(2*theta-theta2)-damp*omega,a2=-(g/L)*(theta2-theta)-damp*omega2;omega+=a1*dt;omega2+=a2*dt;theta+=omega*dt;theta2+=omega2*dt;}
+function stepSpring(dt){const a=-(L/BOB[bobKey].mass)*x-damp*v;v+=a*dt;x+=v*dt;}
+function stepConical(dt){const al=amp*Math.PI/180*.6;theta+=Math.sqrt(g/(L*Math.cos(al)+.001))*dt;}
+function getMetrics(){
+  if(mode==='spring'){const T=2*Math.PI*Math.sqrt(BOB[bobKey].mass/L);return{T,f:1/T,w:2*Math.PI/T};}
+  const T=2*Math.PI*Math.sqrt(L/g);return{T,f:1/T,w:2*Math.PI/T};
+}
+
+/* ═══════ BACKGROUND ═══════ */
+function drawBg(W,H){
+  const grd=sc.createRadialGradient(W/2,H*.15,0,W/2,H*.15,Math.max(W,H)*.8);
+  grd.addColorStop(0,'#111827');grd.addColorStop(.5,'#0b0f1a');grd.addColorStop(1,'#080a10');
+  sc.fillStyle=grd;sc.fillRect(0,0,W,H);
+  sc.save();sc.strokeStyle='rgba(255,255,255,0.018)';sc.lineWidth=1;
+  for(let gx=0;gx<W;gx+=48){sc.beginPath();sc.moveTo(gx,0);sc.lineTo(gx,H);sc.stroke();}
+  for(let gy=0;gy<H;gy+=48){sc.beginPath();sc.moveTo(0,gy);sc.lineTo(W,gy);sc.stroke();}
+  sc.restore();
+  const stars=[[42,30],[120,80],[230,20],[310,55],[180,15],[400,40],[70,100],[260,90],[350,25],[440,70],[510,15],[480,95]];
+  stars.forEach(([sx,sy])=>{const s=.5+Math.sin(t*.3+sx)*.3;sc.beginPath();sc.arc(sx,sy,s,0,Math.PI*2);sc.fillStyle=`rgba(255,255,255,${.25+s*.3})`;sc.fill();});
+}
+
+/* ═══════ DRAW HELPERS ═══════ */
+function drawCeiling(cx,cy){
+  const grd=sc.createLinearGradient(cx-40,cy-12,cx-40,cy);
+  grd.addColorStop(0,'#374151');grd.addColorStop(1,'#1f2937');
+  sc.fillStyle=grd;sc.beginPath();sc.roundRect(cx-44,cy-14,88,12,3);sc.fill();
+  sc.strokeStyle='rgba(255,255,255,0.08)';sc.lineWidth=.5;sc.stroke();
+  sc.save();sc.strokeStyle='rgba(255,255,255,0.05)';sc.lineWidth=1;
+  for(let i=0;i<7;i++){sc.beginPath();sc.moveTo(cx-40+i*13,cy-14);sc.lineTo(cx-34+i*13,cy-22);sc.stroke();}
+  sc.restore();
+  const bg=sc.createRadialGradient(cx,cy,1,cx,cy,7);bg.addColorStop(0,'#94a3b8');bg.addColorStop(1,'#1e293b');
+  sc.beginPath();sc.arc(cx,cy,6,0,Math.PI*2);sc.fillStyle=bg;sc.fill();
+  sc.beginPath();sc.arc(cx,cy,3,0,Math.PI*2);sc.fillStyle='#e2e8f0';sc.fill();
+}
+
+function drawString(x1,y1,x2,y2,tension){
+  const sm=STR[strKey];sc.save();
+  if(sm.render==='laser'){
+    for(let pw=8;pw>=1;pw--){sc.beginPath();sc.moveTo(x1,y1);sc.lineTo(x2,y2);sc.strokeStyle=`rgba(239,68,68,${.04*pw})`;sc.lineWidth=pw*2;sc.stroke();}
+    sc.beginPath();sc.moveTo(x1,y1);sc.lineTo(x2,y2);sc.strokeStyle='#fca5a5';sc.lineWidth=1;sc.stroke();
+  } else if(sm.render==='wavy'){
+    const n=24,dx=(x2-x1)/n,dy=(y2-y1)/n,len=Math.sqrt((x2-x1)**2+(y2-y1)**2);
+    const nx=-(y2-y1)/len,ny=(x2-x1)/len;
+    sc.beginPath();sc.moveTo(x1,y1);
+    for(let i=1;i<=n;i++){const wave=Math.sin(i*.65+t*2)*5*(1-tension*.15);sc.quadraticCurveTo(x1+dx*(i-.5)+nx*wave,y1+dy*(i-.5)+ny*wave,x1+dx*i,y1+dy*i);}
+    sc.strokeStyle=sm.color;sc.lineWidth=sm.w;sc.stroke();
+  } else if(sm.render==='chain'){
+    const total=Math.sqrt((x2-x1)**2+(y2-y1)**2),n=Math.max(4,Math.round(total/14));
+    for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n,ax=x1+(x2-x1)*t0,ay=y1+(y2-y1)*t0,bx=x1+(x2-x1)*t1,by=y1+(y2-y1)*t1,mx=(ax+bx)/2,my=(ay+by)/2;sc.beginPath();sc.ellipse(mx,my,6,3,Math.atan2(y2-y1,x2-x1),0,Math.PI*2);sc.strokeStyle='#9ca3af';sc.lineWidth=1.5;sc.stroke();}
+  } else if(sm.render==='rope'){
+    for(let i=0;i<3;i++){sc.beginPath();const pts=20;for(let j=0;j<=pts;j++){const p=j/pts,cx2=x1+(x2-x1)*p,cy2=y1+(y2-y1)*p,len=Math.sqrt((x2-x1)**2+(y2-y1)**2),nx2=-(y2-y1)/len,ny2=(x2-x1)/len,twist=Math.sin(p*Math.PI*6+i*2.1)*1.8;j===0?sc.moveTo(cx2+nx2*twist,cy2+ny2*twist):sc.lineTo(cx2+nx2*twist,cy2+ny2*twist);}sc.strokeStyle=i===1?'#a16207':'#78350f';sc.lineWidth=1.8;sc.stroke();}
+  } else {
+    if(sm.dash.length)sc.setLineDash(sm.dash);
+    sc.beginPath();sc.moveTo(x1,y1);sc.lineTo(x2,y2);
+    sc.strokeStyle=sm.color;sc.lineWidth=sm.w;
+    if(strKey==='silk')sc.globalAlpha=.7;
+    sc.stroke();sc.setLineDash([]);sc.globalAlpha=1;
+  }
+  sc.restore();
+}
+
+function drawBob(px,py,speed){
+  const bm=BOB[bobKey],r=bm.r,sp=Math.min(speed,6);
+  sc.save();
+  if(bm.render==='metal'){
+    const grd=sc.createRadialGradient(px-r*.35,py-r*.35,r*.05,px,py,r);
+    grd.addColorStop(0,bm.c2);grd.addColorStop(.45,bm.c1);grd.addColorStop(1,bm.c3);
+    sc.beginPath();sc.arc(px,py,r,0,Math.PI*2);sc.fillStyle=grd;sc.fill();
+    sc.beginPath();sc.arc(px,py,r,.6*Math.PI,1.1*Math.PI);sc.strokeStyle='rgba(255,255,255,0.18)';sc.lineWidth=1.5;sc.stroke();
+    sc.beginPath();sc.ellipse(px-r*.3,py-r*.3,r*.22,r*.14,-.4,0,Math.PI*2);sc.fillStyle='rgba(255,255,255,0.5)';sc.fill();
+    if(sp>.5){sc.shadowColor=bm.c2;sc.shadowBlur=sp*5;}
+    sc.beginPath();sc.arc(px,py,r,0,Math.PI*2);sc.strokeStyle=bm.c2;sc.lineWidth=.5;sc.stroke();
+  } else if(bm.render==='gold'){
+    sc.beginPath();sc.arc(px,py,r*2.5,0,Math.PI*2);
+    const glow=sc.createRadialGradient(px,py,r,px,py,r*2.5);glow.addColorStop(0,'rgba(253,224,71,.35)');glow.addColorStop(1,'rgba(253,224,71,0)');sc.fillStyle=glow;sc.fill();
+    const grd=sc.createRadialGradient(px-r*.4,py-r*.4,1,px,py,r);grd.addColorStop(0,'#fef9c3');grd.addColorStop(.4,'#fbbf24');grd.addColorStop(.85,'#d97706');grd.addColorStop(1,'#78350f');
+    sc.beginPath();sc.arc(px,py,r,0,Math.PI*2);sc.fillStyle=grd;sc.fill();
+    for(let i=0;i<6;i++){const a=i/6*Math.PI*2+t*.5,fl=r*(1.6+Math.sin(t*2+i)*.3);sc.beginPath();sc.moveTo(px+Math.cos(a)*r,py+Math.sin(a)*r);sc.lineTo(px+Math.cos(a)*fl,py+Math.sin(a)*fl);sc.strokeStyle='rgba(253,224,71,.4)';sc.lineWidth=1;sc.stroke();}
+    sc.beginPath();sc.ellipse(px-r*.3,py-r*.3,r*.2,r*.12,-.3,0,Math.PI*2);sc.fillStyle='rgba(255,255,255,0.7)';sc.fill();
+  } else if(bm.render==='crystal'){
+    sc.beginPath();sc.arc(px,py,r*2,0,Math.PI*2);
+    const glow=sc.createRadialGradient(px,py,r*.5,px,py,r*2);glow.addColorStop(0,'rgba(125,211,252,.2)');glow.addColorStop(1,'rgba(125,211,252,0)');sc.fillStyle=glow;sc.fill();
+    const grd=sc.createRadialGradient(px-r*.4,py-r*.4,1,px,py,r);grd.addColorStop(0,'rgba(224,242,254,.7)');grd.addColorStop(.5,'rgba(125,211,252,.35)');grd.addColorStop(1,'rgba(3,105,161,.5)');
+    sc.beginPath();sc.arc(px,py,r,0,Math.PI*2);sc.fillStyle=grd;sc.fill();
+    for(let i=0;i<5;i++){const a1=i/5*Math.PI*2,a2=(i+2)/5*Math.PI*2;sc.beginPath();sc.moveTo(px+Math.cos(a1)*r*.6,py+Math.sin(a1)*r*.6);sc.lineTo(px+Math.cos(a2)*r*.6,py+Math.sin(a2)*r*.6);sc.strokeStyle='rgba(186,230,253,.5)';sc.lineWidth=.7;sc.stroke();}
+    sc.beginPath();sc.ellipse(px-r*.25,py-r*.3,r*.3,r*.18,-.3,0,Math.PI*2);sc.fillStyle='rgba(255,255,255,.6)';sc.fill();
+    sc.beginPath();sc.arc(px,py,r,0,Math.PI*2);sc.strokeStyle='rgba(125,211,252,.6)';sc.lineWidth=1;sc.stroke();
+  } else if(bm.render==='wood'){
+    const grd=sc.createRadialGradient(px-r*.3,py-r*.3,1,px,py,r);grd.addColorStop(0,'#d97706');grd.addColorStop(.5,'#92400e');grd.addColorStop(1,'#451a03');
+    sc.beginPath();sc.arc(px,py,r,0,Math.PI*2);sc.fillStyle=grd;sc.fill();
+    for(let i=0;i<4;i++){const ry=py-r+i*(r*2/4),hw=Math.sqrt(Math.max(0,r*r-(ry-py)**2));if(hw>2){sc.beginPath();sc.moveTo(px-hw,ry);sc.lineTo(px+hw,ry);sc.strokeStyle='rgba(0,0,0,0.2)';sc.lineWidth=.8;sc.stroke();}}
+    sc.beginPath();sc.ellipse(px-r*.3,py-r*.3,r*.2,r*.12,-.3,0,Math.PI*2);sc.fillStyle='rgba(255,255,255,.25)';sc.fill();
+  } else if(bm.render==='plasma'){
+    plasmaPhase+=.05;
+    for(let i=4;i>=1;i--){const pr2=r*(1+i*.4+Math.sin(plasmaPhase+i)*.15);sc.beginPath();sc.arc(px,py,pr2,0,Math.PI*2);const g2=sc.createRadialGradient(px,py,0,px,py,pr2);g2.addColorStop(0,`rgba(168,85,247,${.15/i})`);g2.addColorStop(1,'rgba(168,85,247,0)');sc.fillStyle=g2;sc.fill();}
+    const grd=sc.createRadialGradient(px-r*.3,py-r*.3,1,px,py,r);grd.addColorStop(0,'#f3e8ff');grd.addColorStop(.4,'#a855f7');grd.addColorStop(1,'#581c87');
+    sc.beginPath();sc.arc(px,py,r,0,Math.PI*2);sc.fillStyle=grd;sc.fill();
+    for(let i=0;i<6;i++){const a=i/6*Math.PI*2+plasmaPhase*2,sr=r*(.7+Math.sin(plasmaPhase*3+i)*.25);sc.beginPath();sc.arc(px+Math.cos(a)*sr*.8,py+Math.sin(a)*sr*.8,1.5,0,Math.PI*2);sc.fillStyle='rgba(233,213,255,.9)';sc.fill();}
+  } else if(bm.render==='rubber'){
+    const sq=1+Math.min(sp*.04,.25);sc.beginPath();sc.ellipse(px,py,r/sq,r*sq,0,0,Math.PI*2);
+    const grd=sc.createRadialGradient(px-r*.3,py-r*.3,1,px,py,r);grd.addColorStop(0,'#fed7aa');grd.addColorStop(.5,'#ea580c');grd.addColorStop(1,'#7c2d12');sc.fillStyle=grd;sc.fill();
+    sc.beginPath();sc.ellipse(px-r*.25,py-r*.3,r*.2,r*.12,-.3,0,Math.PI*2);sc.fillStyle='rgba(255,255,255,.5)';sc.fill();
+  } else if(bm.render==='bubble'){
+    bubbleWobble+=.04;
+    sc.beginPath();sc.arc(px,py,r+Math.sin(bubbleWobble)*1.5,0,Math.PI*2);
+    const grd=sc.createRadialGradient(px-r*.4,py-r*.4,2,px,py,r);grd.addColorStop(0,'rgba(240,249,255,.15)');grd.addColorStop(.3,'rgba(125,211,252,.08)');grd.addColorStop(.7,'rgba(167,139,250,.08)');grd.addColorStop(1,'rgba(186,230,253,.2)');sc.fillStyle=grd;sc.fill();
+    sc.strokeStyle='rgba(186,230,253,.6)';sc.lineWidth=1;sc.stroke();
+    sc.beginPath();sc.arc(px,py,r,Math.PI*1.1,Math.PI*1.7);sc.strokeStyle='rgba(252,211,77,.4)';sc.lineWidth=2;sc.stroke();
+    sc.beginPath();sc.ellipse(px-r*.35,py-r*.4,r*.28,r*.18,-.4,0,Math.PI*2);sc.fillStyle='rgba(255,255,255,.65)';sc.fill();
+  }
+  sc.restore();
+}
+
+function drawArrow(x1,y1,x2,y2,col){
+  const dx=x2-x1,dy=y2-y1,len=Math.sqrt(dx*dx+dy*dy);if(len<5)return;
+  sc.save();sc.beginPath();sc.moveTo(x1,y1);sc.lineTo(x2,y2);sc.strokeStyle=col;sc.lineWidth=1.5;sc.stroke();
+  const a=Math.atan2(dy,dx);sc.beginPath();sc.moveTo(x2,y2);sc.lineTo(x2-8*Math.cos(a-.4),y2-8*Math.sin(a-.4));sc.lineTo(x2-8*Math.cos(a+.4),y2-8*Math.sin(a+.4));sc.closePath();sc.fillStyle=col;sc.fill();sc.restore();
+}
+
+/* ═══════ RENDER MODES ═══════ */
+function renderPendulum(W,H){
+  const cx=W/2,cy=72;
+  const maxPx=H-cy-BOB[bobKey].r-24;
+  const scale=Math.min(maxPx,(L/3.5)*(H-cy-30));
+  const px=cx+scale*Math.sin(theta),py=cy+scale*Math.cos(theta);
+  sc.beginPath();sc.arc(cx,cy,Math.min(scale*.26,55),Math.PI/2-amp*Math.PI/180,Math.PI/2+amp*Math.PI/180);sc.strokeStyle='rgba(251,191,36,.15)';sc.lineWidth=10;sc.stroke();sc.strokeStyle='rgba(251,191,36,.25)';sc.lineWidth=1;sc.stroke();
+  sc.beginPath();sc.setLineDash([5,5]);sc.moveTo(cx,cy);sc.lineTo(cx,cy+scale+18);sc.strokeStyle='rgba(255,255,255,.07)';sc.lineWidth=1;sc.stroke();sc.setLineDash([]);
+  if(showTrace&&trace.length>1){sc.beginPath();sc.moveTo(trace[0].x,trace[0].y);for(let i=1;i<trace.length;i++)sc.lineTo(trace[i].x,trace[i].y);sc.strokeStyle='rgba(91,141,245,.25)';sc.lineWidth=1.5;sc.stroke();}
+  drawCeiling(cx,cy);drawString(cx,cy,px,py,Math.abs(omega));drawBob(px,py,Math.abs(omega)*scale*.06);
+  if(Math.abs(omega)>.05){const vx=scale*omega*Math.cos(theta)*.12,vy=-scale*omega*Math.sin(theta)*.12;drawArrow(px,py,px+vx,py+vy,'rgba(244,63,94,.7)');}
+  trace.push({x:px,y:py});if(trace.length>600)trace.shift();
+}
+
+function renderSpring(W,H){
+  const cx=W/2,topY=55,eqY=H*.52;
+  const mass=BOB[bobKey].mass,maxD=H*.25;
+  const curY=eqY+x*maxD/(amp/100*(Math.sqrt(L/Math.max(mass,.01))*.3||.01));
+  const bobR=BOB[bobKey].r;
+  const cg=sc.createLinearGradient(cx-44,topY-14,cx-44,topY);cg.addColorStop(0,'#374151');cg.addColorStop(1,'#1f2937');
+  sc.fillStyle=cg;sc.beginPath();sc.roundRect(cx-44,topY-14,88,12,3);sc.fill();
+  sc.strokeStyle='rgba(255,255,255,.08)';sc.lineWidth=.5;sc.stroke();
+  for(let i=0;i<6;i++){sc.beginPath();sc.moveTo(cx-36+i*13,topY-14);sc.lineTo(cx-30+i*13,topY-22);sc.strokeStyle='rgba(255,255,255,.05)';sc.lineWidth=1;sc.stroke();}
+  sc.beginPath();sc.setLineDash([4,4]);sc.moveTo(cx-36,eqY);sc.lineTo(cx+36,eqY);sc.strokeStyle='rgba(255,255,255,.12)';sc.lineWidth=1;sc.stroke();sc.setLineDash([]);
+  const springLen=Math.max(10,curY-topY-bobR),coils=14,ch=springLen/coils,cw=22;
+  sc.beginPath();sc.moveTo(cx,topY);
+  for(let i=0;i<coils;i++){const y0=topY+i*ch,side=i%2===0?1:-1;sc.bezierCurveTo(cx+cw*side,y0+ch*.25,cx+cw*side,y0+ch*.75,cx,y0+ch);}
+  sc.strokeStyle=STR[strKey].color;sc.lineWidth=2.5;sc.stroke();
+  if(showTrace&&trace.length>1){sc.beginPath();sc.moveTo(trace[0].x,trace[0].y);for(let i=1;i<trace.length;i++)sc.lineTo(trace[i].x,trace[i].y);sc.strokeStyle='rgba(91,141,245,.2)';sc.lineWidth=1.5;sc.stroke();}
+  drawBob(cx,curY,Math.abs(v)*2);
+  if(Math.abs(v)>.05)drawArrow(cx,curY,cx,curY+v*maxD*.3,'rgba(244,63,94,.7)');
+  trace.push({x:cx,y:curY});if(trace.length>500)trace.shift();
+}
+
+function renderDouble(W,H){
+  const cx=W/2,cy=65;
+  const maxPx=(H-cy-BOB[bobKey].r-24)*.5,scale=Math.min(maxPx,(L/3.5)*(H-cy-30)*.5);
+  const p1x=cx+scale*Math.sin(theta),p1y=cy+scale*Math.cos(theta);
+  const p2x=p1x+scale*Math.sin(theta2),p2y=p1y+scale*Math.cos(theta2);
+  if(showTrace&&trace.length>1){sc.beginPath();sc.moveTo(trace[0].x,trace[0].y);for(let i=1;i<trace.length;i++)sc.lineTo(trace[i].x,trace[i].y);sc.strokeStyle='rgba(139,92,246,.35)';sc.lineWidth=1;sc.stroke();}
+  drawCeiling(cx,cy);drawString(cx,cy,p1x,p1y,Math.abs(omega));
+  const mg=sc.createRadialGradient(p1x,p1y,1,p1x,p1y,6);mg.addColorStop(0,'#94a3b8');mg.addColorStop(1,'#1e293b');
+  sc.beginPath();sc.arc(p1x,p1y,5,0,Math.PI*2);sc.fillStyle=mg;sc.fill();
+  drawString(p1x,p1y,p2x,p2y,Math.abs(omega2));drawBob(p1x,p1y,Math.abs(omega)*scale*.05);drawBob(p2x,p2y,Math.abs(omega2)*scale*.05);
+  trace.push({x:p2x,y:p2y});if(trace.length>1000)trace.shift();
+}
+
+function renderConical(W,H){
+  const cx=W/2,cy=75;
+  const alpha=amp*Math.PI/180*.6,maxPx=H-cy-BOB[bobKey].r-24;
+  const lenPx=Math.min(maxPx,(L/3.5)*(H-cy-30));
+  const r2=Math.sin(alpha)*lenPx,vL=Math.cos(alpha)*lenPx;
+  const bx=cx+r2*Math.cos(theta),by=cy+vL;
+  sc.beginPath();sc.ellipse(cx,cy+vL+8,r2,r2*.22,0,0,Math.PI*2);sc.fillStyle='rgba(0,0,0,.3)';sc.fill();
+  sc.beginPath();sc.ellipse(cx,cy+vL,r2,r2*.28,0,0,Math.PI*2);sc.strokeStyle='rgba(91,141,245,.18)';sc.lineWidth=1;sc.stroke();
+  sc.beginPath();sc.setLineDash([4,5]);sc.moveTo(cx,cy);sc.lineTo(cx,cy+vL+20);sc.strokeStyle='rgba(255,255,255,.08)';sc.lineWidth=1;sc.stroke();sc.setLineDash([]);
+  if(showTrace&&trace.length>1){sc.beginPath();sc.moveTo(trace[0].x,trace[0].y);for(let i=1;i<trace.length;i++)sc.lineTo(trace[i].x,trace[i].y);sc.strokeStyle='rgba(251,191,36,.3)';sc.lineWidth=1;sc.stroke();}
+  drawCeiling(cx,cy);drawString(cx,cy,bx,by,.5);drawBob(bx,by,2);
+  trace.push({x:bx,y:by});if(trace.length>500)trace.shift();
+}
+
+/* ═══════ GRAPH ═══════ */
+function _drawGraph(ctx,elWidth,H){
+  const W=elWidth;
+  ctx.clearRect(0,0,W,H);ctx.fillStyle='rgba(8,10,16,.5)';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(255,255,255,.04)';ctx.lineWidth=.5;
+  for(let y=25;y<H;y+=25){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  ctx.beginPath();ctx.setLineDash([3,3]);ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=.5;ctx.stroke();ctx.setLineDash([]);
+  if(graphData.length<3)return;
+  const mx=Math.max(...graphData.map(d=>Math.abs(d.th)),.001),me=Math.max(...graphData.map(d=>d.ke+d.pe),.001);
+  ctx.beginPath();ctx.moveTo(0,H/2);graphData.forEach((d,i)=>{const px=i/GMAX*W,py=H/2-(d.th/mx)*(H/2-5);i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);});ctx.lineTo(W,H/2);ctx.closePath();ctx.fillStyle='rgba(91,141,245,.1)';ctx.fill();
+  ctx.beginPath();graphData.forEach((d,i)=>{const px=i/GMAX*W,py=H/2-(d.th/mx)*(H/2-5);i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);});ctx.strokeStyle='rgba(91,141,245,.9)';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.beginPath();graphData.forEach((d,i)=>{const px=i/GMAX*W,py=H-3-(d.pe/me)*(H-6);i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);});ctx.strokeStyle='rgba(16,185,129,.7)';ctx.lineWidth=1;ctx.stroke();
+  ctx.beginPath();graphData.forEach((d,i)=>{const px=i/GMAX*W,py=H-3-(d.ke/me)*(H-6);i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);});ctx.strokeStyle='rgba(244,63,94,.7)';ctx.lineWidth=1;ctx.stroke();
+}
+function drawGraph(){
+  _drawGraph(gc,gcEl.clientWidth,100);
+  if(document.getElementById('tab-info').classList.contains('on')){
+    _drawGraph(gcM,gcMEl.clientWidth,90);
+  }
+}
+
+/* ═══════ METRICS / FORMULA / MAT INFO ═══════ */
+function updateMetrics(){
+  const m=getMetrics();
+  ['mT','mF','mW'].forEach((id,i)=>document.getElementById(id).textContent=[m.T.toFixed(4),m.f.toFixed(4),m.w.toFixed(3)][i]);
+  ['tagT','tagF','tagW'].forEach((id,i)=>document.getElementById(id).textContent=[m.T.toFixed(3),m.f.toFixed(3),m.w.toFixed(2)][i]);
+  document.getElementById('mmT').textContent=m.T.toFixed(3);
+  document.getElementById('mmF').textContent=m.f.toFixed(3);
+  let ang,ke,pe;
+  if(mode==='spring'){ang=x*100;ke=.5*BOB[bobKey].mass*v*v;pe=.5*L*x*x;}
+  else{ang=theta*180/Math.PI;ke=.5*L*L*omega*omega;pe=g*L*(1-Math.cos(theta));}
+  document.getElementById('mTh').textContent=(Math.round(ang*100)/100).toFixed(2)+'°';
+  document.getElementById('mKE').textContent=(Math.round(ke*1000)/1000).toFixed(3);
+  document.getElementById('mPE').textContent=(Math.round(pe*1000)/1000).toFixed(3);
+  const total=ke+pe||.001;
+  document.getElementById('barKE').style.width=Math.round(ke/total*100)+'%';
+  document.getElementById('barPE').style.width=Math.round(pe/total*100)+'%';
+  document.getElementById('numKE').textContent=ke.toFixed(3)+'J';
+  document.getElementById('numPE').textContent=pe.toFixed(3)+'J';
+  graphData.push({th:mode==='spring'?x:theta,ke,pe});
+  if(graphData.length>GMAX)graphData.shift();
+}
+
+function updateFormula(){
+  const fv=mode==='spring'?Math.sqrt(L/Math.max(BOB[bobKey].mass,.001)).toFixed(3):Math.sqrt(g/Math.max(L,.001)).toFixed(3);
+  const T=mode==='spring'?(2*Math.PI*Math.sqrt(BOB[bobKey].mass/L)):(2*Math.PI*Math.sqrt(L/g));
+  const html={
+    pendulum:`<div class="f-main">T = 2π √(L / g)</div><div class="f-line">θ(t) = θ₀ · cos(<em>ω</em>t + φ)</div><div class="f-line">ω = √(g/L) = <em>${fv} rad/s</em></div><div class="f-line">T = <em>${T.toFixed(4)} s</em>  f = <em>${(1/T).toFixed(4)} Hz</em></div><div class="f-divider"></div><div class="f-line">F = −mg·sin(θ)</div><div class="f-note ${amp>15?'f-warn':''}">θ₀=${amp}° ${amp>15?'⚠ nonlinear':'✓ SHM valid'}</div>`,
+    spring:`<div class="f-main">T = 2π √(m / k)</div><div class="f-line">x(t) = A · cos(<em>ω</em>t + φ)</div><div class="f-line">ω = √(k/m) = <em>${fv} rad/s</em></div><div class="f-line">T = <em>${T.toFixed(4)} s</em></div><div class="f-divider"></div><div class="f-line">F = −kx  (Hooke's Law)</div><div class="f-line">k=<em>${L.toFixed(1)}N/m</em> m=<em>${BOB[bobKey].mass}kg</em></div>`,
+    double:`<div class="f-main">ลูกตุ้มคู่ — Chaos</div><div class="f-line">θ̈₁ = −(g/L)(2θ₁−θ₂) − βθ̇₁</div><div class="f-line">θ̈₂ = −(g/L)(θ₂−θ₁) − βθ̇₂</div><div class="f-divider"></div><div class="f-note">ระบบ nonlinear ไม่มีสูตรปิด</div>`,
+    conical:`<div class="f-main">Conical Pendulum</div><div class="f-line">ω = √(g / (L·cosα))</div><div class="f-line">α = <em>${(amp*.6).toFixed(1)}°</em></div><div class="f-line">T = <em>${(2*Math.PI/Math.sqrt(g/(L*Math.cos(amp*Math.PI/180*.6)+.001))).toFixed(4)} s</em></div>`,
+  }[mode];
+  document.getElementById('formulaBox').innerHTML=html;
+  document.getElementById('formulaBoxM').innerHTML=html;
+}
+
+function updateMatInfo(){
+  const sm=STR[strKey],bm=BOB[bobKey];
+  const html=`<div class="mi-row"><div class="mi-emoji">${sm.emoji}</div><div><div class="mi-name">${sm.name}</div><div class="mi-desc">${sm.desc}</div></div></div><div style="height:1px;background:var(--border);margin:8px 0"></div><div class="mi-row"><div class="mi-emoji">${bm.emoji}</div><div><div class="mi-name">${bm.name}</div><div class="mi-desc">${bm.desc} | m=${bm.mass}kg</div></div></div>`;
+  document.getElementById('matInfoBox').innerHTML=html;
+  document.getElementById('matInfoBoxM').innerHTML=html;
+}
+
+/* ═══════ MAIN LOOP ═══════ */
+function loop(ts){
+  if(!lastRAF)lastRAF=ts;
+  let dt=(ts-lastRAF)/1000;lastRAF=ts;dt=Math.min(dt,.04);
+  fc++;if(ts-ft>=500){fps=Math.round(fc/((ts-ft)/1000));fc=0;ft=ts;
+    const b=document.getElementById('fpsBadge');
+    b.textContent=`⬤ ${fps} fps`;
+    b.style.color=fps>=100?'var(--green)':fps>=60?'var(--gold)':'var(--rose)';
+    b.style.background=fps>=100?'rgba(16,185,129,.12)':fps>=60?'rgba(245,158,11,.12)':'rgba(244,63,94,.12)';
+  }
+  if(!paused){
+    const steps=8,sdt=dt/steps;
+    for(let s=0;s<steps;s++){
+      if(mode==='pendulum')stepPendulum(sdt);else if(mode==='spring')stepSpring(sdt);else if(mode==='double')stepDouble(sdt);else stepConical(sdt);
+      t+=sdt;
+    }
+    updateMetrics();
+  }
+  const W=simEl.clientWidth,H=simEl.clientHeight;
+  sc.clearRect(0,0,W,H);drawBg(W,H);
+  if(mode==='pendulum')renderPendulum(W,H);else if(mode==='spring')renderSpring(W,H);else if(mode==='double')renderDouble(W,H);else renderConical(W,H);
+  drawGraph();
+  requestAnimationFrame(loop);
+}
+
+// INIT
+onP('D');updateFormula();updateMatInfo();resetSim();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
